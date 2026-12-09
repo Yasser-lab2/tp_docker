@@ -1,44 +1,61 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
   <title>Top Songs</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f3f4ff; color: #252344; margin: 0; padding: 40px 20px; }
-    main { max-width: 650px; margin: auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 8px 30px #2523441a; }
-    h1 { color: #6c3ec7; margin-top: 0; }
-    #status { color: #777; }
-    ol { padding-left: 32px; }
-    li { padding: 14px 10px; border-bottom: 1px solid #eeeaf8; }
-    li::marker { color: #a055d5; font-weight: bold; }
+  
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f4f1fa; color: #29243b; margin: 0; padding: 48px 20px; }
+    main { max-width: 960px; margin: auto; background: white; padding: 36px; border-radius: 20px; box-shadow: 0 12px 36px #3926651a; }
+    h1 { color: #5732a0; margin: 0 0 8px; font-size: 2rem; }
+    .subtitle, #status { color: #777088; }
+    
+    ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; padding: 0; margin: 28px 0 0; list-style: none; counter-reset: songs; }
+    li { position: relative; padding: 12px; background: #f8f6fc; border-radius: 12px; line-height: 1.4; counter-increment: songs; }
+    
+    li::before { content: counter(songs); position: absolute; top: 20px; left: 20px; padding: 4px 9px; border-radius: 6px; background: #5732a0; color: white; font-weight: bold; }
+    li img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 12px; }
+
+    @media (max-width: 480px) { main { padding: 24px 18px; } h1 { font-size: 1.6rem; } }
   </style>
 </head>
 <body>
   <main>
   <h1>iTunes Top 10 Songs</h1>
-  <p id="status">Loading songs...</p>
-  <ol id="songs"></ol>
+  <p class="subtitle">Discover the songs topping the charts right now.</p>
+  <p id="status">Loading songs...</p> 
+  <ol id="songs"></ol> 
   </main>
   <script>
-    fetch('/api/songs')
-      .then(response => {
+    fetch('/api/songs') // Envoie une requête GET à notre serveur Hono.
+      .then(response => { // response est un objet JavaScript de type Response.
         if (!response.ok) {
           document.getElementById('status').textContent = 'Could not load songs.';
           return null;
         }
-        return response.json();
+        return response.json(); // Lit le JSON et le convertit en objet JavaScript (de manière asynchrone).
       })
-      .then(data => {
+      .then(data => { // data contient les données JavaScript obtenues après conversion du JSON.
         if (!data) return;
-        const list = document.getElementById('songs');
-        const songs = data.feed.entry || [];
-        songs.forEach(song => {
-          const item = document.createElement('li');
-          item.textContent = `${song['im:name'].label} - ${song['im:artist'].label}`;
-          list.appendChild(item);
+        const list = document.getElementById('songs'); // Trouve la liste dans la page.
+        const songs = data.feed.entry || []; // Récupère le tableau de chansons, ou un tableau vide.
+        songs.forEach(song => { // Exécute cette fonction pour chaque chanson.
+          console.log(song['im:name'].label); // Affiche le nom dans la console du navigateur.
+          const item = document.createElement('li'); // Crée une carte pour la chanson.
+          const images = song['im:image'] || []; // Récupère le tableau d'images de la chanson.
+          if (images.length) {
+            const image = document.createElement('img');
+            image.src = images[images.length - 1].label; // Utilise l'URL de la dernière image.
+            image.alt = `Artwork for ${song['im:name'].label}`; // Texte alternatif accessible.
+            item.appendChild(image); // Ajoute l'image à la carte.
+          }
+          // Crée un texte avec le titre et l'artiste, puis l'ajoute à la carte.
+          item.appendChild(document.createTextNode(`${song['im:name'].label} - ${song['im:artist'].label}`));
+          list.appendChild(item); // Ajoute la carte à la liste affichée.
         });
-        document.getElementById('status').textContent = songs.length ? '' : 'No songs available.';
+        document.getElementById('status').textContent = songs.length ? '' : 'No songs available.'; // Efface le message ou indique que la liste est vide.
       });
   </script>
 </body>
