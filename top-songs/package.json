@@ -1,0 +1,16 @@
+{
+  "name": "top-songs",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.19",
+    "hono": "^4.13.23"
+  }
+}

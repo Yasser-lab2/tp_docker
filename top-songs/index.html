@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Top Songs</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f4ff; color: #252344; margin: 0; padding: 40px 20px; }
+    main { max-width: 650px; margin: auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 8px 30px #2523441a; }
+    h1 { color: #6c3ec7; margin-top: 0; }
+    #status { color: #777; }
+    ol { padding-left: 32px; }
+    li { padding: 14px 10px; border-bottom: 1px solid #eeeaf8; }
+    li::marker { color: #a055d5; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <main>
+  <h1>iTunes Top 10 Songs</h1>
+  <p id="status">Loading songs...</p>
+  <ol id="songs"></ol>
+  </main>
+  <script>
+    fetch('/api/songs')
+      .then(response => {
+        if (!response.ok) {
+          document.getElementById('status').textContent = 'Could not load songs.';
+          return null;
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (!data) return;
+        const list = document.getElementById('songs');
+        const songs = data.feed.entry || [];
+        songs.forEach(song => {
+          const item = document.createElement('li');
+          item.textContent = `${song['im:name'].label} - ${song['im:artist'].label}`;
+          list.appendChild(item);
+        });
+        document.getElementById('status').textContent = songs.length ? '' : 'No songs available.';
+      });
+  </script>
+</body>
+</html>
