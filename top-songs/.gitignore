@@ -1,0 +1,7 @@
+node_modules/
+dist/
+
+# Documentation locale : seules les images des diagrammes sont versionnées.
+README.md
+docs/*.md
+docs/*.puml

@@ -4,7 +4,8 @@ WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
-COPY index.js index.html ./
+COPY index.ts index.html tsconfig.json ./
+COPY src ./src
 
 EXPOSE 3000
 CMD ["pnpm", "start"]

@@ -4,7 +4,9 @@
   "private": true,
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "start": "node index.js"
+    "build": "tsc",
+    "start": "npm run build && node dist/index.js",
+    "test": "npm run build && node --test"
   },
   "engines": {
     "node": ">=18"
@@ -12,5 +14,9 @@
   "dependencies": {
     "@hono/node-server": "^1.19.19",
     "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.0",
+    "typescript": "^5.8.3"
   }
 }

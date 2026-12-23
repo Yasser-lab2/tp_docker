@@ -7,56 +7,84 @@
   <style>
   
     * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f4f1fa; color: #29243b; margin: 0; padding: 48px 20px; }
-    main { max-width: 960px; margin: auto; background: white; padding: 36px; border-radius: 20px; box-shadow: 0 12px 36px #3926651a; }
-    h1 { color: #5732a0; margin: 0 0 8px; font-size: 2rem; }
-    .subtitle, #status { color: #777088; }
-    
+    body { font-family: Arial, sans-serif; background: radial-gradient(ellipse at top left, #eee7ff 0, #f7f5fb 48%, #f2f0f7 100%); color: #29243b; margin: 0; min-height: 100vh; padding: 48px 20px; }
+    main { max-width: 960px; min-height: 280px; margin: auto; background: white; padding: 36px; border: 1px solid #ece7f4; border-radius: 22px; box-shadow: 0 18px 48px #39266516; }
+    h1 { color: #5732a0; margin: 0 0 8px; font-size: 2rem; letter-spacing: -.03em; }
+    .subtitle { color: #777088; margin: 0 0 24px; }
+    .provider-label { display: block; margin-bottom: 10px; font-size: .9rem; font-weight: 700; }
+    .provider-switch { display: inline-flex; align-items: center; gap: 5px; padding: 5px; background: #f3f0f8; border: 1px solid #e9e3f1; border-radius: 14px; }
+    .provider-switch button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; background: transparent; color: #716b7c; font: inherit; font-size: .9rem; font-weight: 700; padding: 11px 17px; cursor: pointer; transition: background .18s, color .18s, box-shadow .18s, transform .18s; }
+    .provider-switch button:hover { color: #49317c; }
+    .provider-switch button[aria-pressed="true"] { background: white; color: #5732a0; box-shadow: 0 2px 8px #3220521a; }
+    .provider-switch button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+    .provider-dot { width: 9px; height: 9px; border-radius: 50%; background: #a6a0b1; }
+    button[aria-pressed="true"][data-provider="apple"] .provider-dot { background: #a855f7; }
+    button[aria-pressed="true"][data-provider="deezer"] .provider-dot { background: #ff6412; }
+    #status { color: #777088; }
+    #status.error { color: #a53c52; padding: 12px 14px; background: #fff4f5; border: 1px solid #f7dfe3; border-radius: 10px; }
     ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; padding: 0; margin: 28px 0 0; list-style: none; counter-reset: songs; }
     li { position: relative; padding: 12px; background: #f8f6fc; border-radius: 12px; line-height: 1.4; counter-increment: songs; }
     
     li::before { content: counter(songs); position: absolute; top: 20px; left: 20px; padding: 4px 9px; border-radius: 6px; background: #5732a0; color: white; font-weight: bold; }
     li img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 12px; }
 
-    @media (max-width: 480px) { main { padding: 24px 18px; } h1 { font-size: 1.6rem; } }
+    @media (max-width: 480px) { body { padding: 24px 14px; } main { padding: 24px 18px; } h1 { font-size: 1.6rem; } }
   </style>
 </head>
 <body>
   <main>
-  <h1>iTunes Top 10 Songs</h1>
+  <h1>Top Songs</h1>
   <p class="subtitle">Discover the songs topping the charts right now.</p>
+  <span class="provider-label" id="provider-label">Choose a music provider</span>
+  <div class="provider-switch" role="group" aria-labelledby="provider-label">
+    <button type="button" data-provider="apple" aria-pressed="true"><span class="provider-dot"></span>Apple</button>
+    <button type="button" data-provider="deezer" aria-pressed="false"><span class="provider-dot"></span>Deezer</button>
+  </div>
   <p id="status">Loading songs...</p> 
   <ol id="songs"></ol> 
   </main>
   <script>
-    fetch('/api/songs') // Envoie une requête GET à notre serveur Hono.
-      .then(response => { // response est un objet JavaScript de type Response.
-        if (!response.ok) {
-          document.getElementById('status').textContent = 'Could not load songs.';
-          return null;
-        }
-        return response.json(); // Lit le JSON et le convertit en objet JavaScript (de manière asynchrone).
-      })
-      .then(data => { // data contient les données JavaScript obtenues après conversion du JSON.
-        if (!data) return;
-        const list = document.getElementById('songs'); // Trouve la liste dans la page.
-        const songs = data.feed.entry || []; // Récupère le tableau de chansons, ou un tableau vide.
-        songs.forEach(song => { // Exécute cette fonction pour chaque chanson.
-          console.log(song['im:name'].label); // Affiche le nom dans la console du navigateur.
-          const item = document.createElement('li'); // Crée une carte pour la chanson.
-          const images = song['im:image'] || []; // Récupère le tableau d'images de la chanson.
-          if (images.length) {
+    const providerButtons = [...document.querySelectorAll('.provider-switch button')];
+    let selectedProvider = 'apple';
+    const list = document.getElementById('songs');
+    const status = document.getElementById('status');
+    let requestId = 0;
+    async function loadSongs() {
+      const current = ++requestId;
+      list.replaceChildren();
+      status.classList.remove('error');
+      status.textContent = 'Loading songs...';
+      try {
+        const response = await fetch(`/api/songs?provider=${encodeURIComponent(selectedProvider)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load songs.');
+        const { songs } = data;
+        if (current !== requestId) return;
+        songs.forEach(song => {
+          const item = document.createElement('li');
+          if (song.imageUrl) {
             const image = document.createElement('img');
-            image.src = images[images.length - 1].label; // Utilise l'URL de la dernière image.
-            image.alt = `Artwork for ${song['im:name'].label}`; // Texte alternatif accessible.
-            item.appendChild(image); // Ajoute l'image à la carte.
+            image.src = song.imageUrl;
+            image.alt = `Artwork for ${song.title}`;
+            item.appendChild(image);
           }
-          // Crée un texte avec le titre et l'artiste, puis l'ajoute à la carte.
-          item.appendChild(document.createTextNode(`${song['im:name'].label} - ${song['im:artist'].label}`));
-          list.appendChild(item); // Ajoute la carte à la liste affichée.
+          item.appendChild(document.createTextNode(`${song.title} - ${song.artist}`));
+          list.appendChild(item);
         });
-        document.getElementById('status').textContent = songs.length ? '' : 'No songs available.'; // Efface le message ou indique que la liste est vide.
-      });
+        status.textContent = songs.length ? '' : 'No songs available.';
+      } catch (error) {
+        if (current === requestId) {
+          status.classList.add('error');
+          status.textContent = error.message || 'Could not load songs.';
+        }
+      }
+    }
+    providerButtons.forEach(button => button.addEventListener('click', () => {
+      selectedProvider = button.dataset.provider;
+      providerButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      loadSongs();
+    }));
+    loadSongs();
   </script>
 </body>
 </html>
